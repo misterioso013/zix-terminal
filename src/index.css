@@ -171,66 +171,39 @@
 }
 
 .terminal-background {
-  background: linear-gradient(-45deg, #0f172a, #1e1b4b, #0f172a, #164e63);
-  background-size: 400% 400%;
-  animation: gradient-shift 15s ease infinite;
+  background: rgba(10, 10, 10, 0.6);
+  backdrop-filter: blur(40px);
+  -webkit-backdrop-filter: blur(40px);
 }
 
 .terminal-container {
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  animation: glow-pulse 4s ease-in-out infinite;
+  /* Removed to rely on direct styling */
 }
 
 .terminal-header {
-  background: rgba(30, 41, 59, 0.8);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.window-control {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  transition: all 0.2s ease;
-}
-
-.window-control:hover {
-  transform: scale(1.1);
-}
-
-.window-control.close {
-  background: linear-gradient(135deg, #ff5f56, #ff3b30);
-  box-shadow: 0 0 6px rgba(255, 95, 86, 0.5);
-}
-
-.window-control.minimize {
-  background: linear-gradient(135deg, #ffbd2e, #ff9500);
-  box-shadow: 0 0 6px rgba(255, 189, 46, 0.5);
-}
-
-.window-control.maximize {
-  background: linear-gradient(135deg, #27c93f, #32d74b);
-  box-shadow: 0 0 6px rgba(39, 201, 63, 0.5);
+  /* Removed as header is gone */
 }
 
 /* Custom scrollbar for terminal */
 .xterm-viewport::-webkit-scrollbar {
-  width: 8px;
+  width: 10px;
 }
 
 .xterm-viewport::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.5);
+  background: transparent;
 }
 
 .xterm-viewport::-webkit-scrollbar-thumb {
-  background: rgba(99, 102, 241, 0.4);
-  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+  transition: background-color 0.2s;
 }
 
 .xterm-viewport::-webkit-scrollbar-thumb:hover {
-  background: rgba(99, 102, 241, 0.6);
+  background: rgba(255, 255, 255, 0.3);
+  background-clip: content-box;
 }
 
 /* Terminal font */

@@ -1,31 +1,32 @@
 import { useEffect, useRef, useCallback } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
+import { WebglAddon } from '@xterm/addon-webgl'
 
-// Cyberpunk-inspired terminal theme
+// Minimalist Elegant Theme
 const terminalTheme = {
-  background: 'rgba(15, 23, 42, 0.0)', // Transparent for glassmorphism
-  foreground: '#e2e8f0',
-  cursor: '#22d3ee',
-  cursorAccent: '#0f172a',
-  selectionBackground: 'rgba(99, 102, 241, 0.4)',
-  selectionForeground: '#ffffff',
-  black: '#1e293b',
-  red: '#f43f5e',
-  green: '#22c55e',
-  yellow: '#eab308',
-  blue: '#3b82f6',
-  magenta: '#d946ef',
-  cyan: '#06b6d4',
-  white: '#f1f5f9',
-  brightBlack: '#475569',
-  brightRed: '#fb7185',
-  brightGreen: '#4ade80',
-  brightYellow: '#facc15',
-  brightBlue: '#60a5fa',
-  brightMagenta: '#e879f9',
-  brightCyan: '#22d3ee',
-  brightWhite: '#ffffff',
+  background: 'rgba(10, 10, 10, 0)', // Fully transparent for glass effect
+  foreground: '#eceff4',
+  cursor: '#88c0d0',
+  cursorAccent: '#2e3440',
+  selectionBackground: 'rgba(136, 192, 208, 0.3)',
+  selectionForeground: '#eceff4',
+  black: '#3b4252',
+  red: '#bf616a',
+  green: '#a3be8c',
+  yellow: '#ebcb8b',
+  blue: '#81a1c1',
+  magenta: '#b48ead',
+  cyan: '#88c0d0',
+  white: '#e5e9f0',
+  brightBlack: '#4c566a',
+  brightRed: '#bf616a',
+  brightGreen: '#a3be8c',
+  brightYellow: '#ebcb8b',
+  brightBlue: '#81a1c1',
+  brightMagenta: '#b48ead',
+  brightCyan: '#8fbcbb',
+  brightWhite: '#eceff4',
 }
 
 function App() {
@@ -45,23 +46,31 @@ function App() {
 
     const terminal = new Terminal({
       theme: terminalTheme,
-      fontFamily: "'JetBrains Mono', 'Fira Code', 'Monaco', 'Consolas', monospace",
+      fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
       fontSize: 14,
       fontWeight: '400',
       fontWeightBold: '600',
-      lineHeight: 1.2,
+      lineHeight: 1.1, // Tighter line height for elegance
       letterSpacing: 0,
       cursorBlink: true,
-      cursorStyle: 'block',
+      cursorStyle: 'bar', // More elegant than block
       cursorInactiveStyle: 'outline',
-      scrollback: 5000,
+      scrollback: 10000,
       allowTransparency: true,
       convertEol: true,
+      drawBoldTextInBrightColors: true,
     })
 
     const fitAddon = new FitAddon()
     terminal.loadAddon(fitAddon)
     fitAddonRef.current = fitAddon
+
+    // WebGL for performance and ligatures
+    const webglAddon = new WebglAddon()
+    webglAddon.onContextLoss((_e) => {
+      webglAddon.dispose()
+    })
+    terminal.loadAddon(webglAddon)
 
     terminal.open(terminalRef.current)
 
@@ -69,8 +78,11 @@ function App() {
     const resizeObserver = new ResizeObserver(() => {
       try {
         fitAddon.fit()
-        // Force focus after resize might help with some issues
-        // terminal.focus() 
+        // Send new dimensions to backend
+        if (fitAddon.proposeDimensions()) {
+          const { cols, rows } = fitAddon.proposeDimensions()!
+          window.ipcRenderer.send('terminal.resize', { cols, rows })
+        }
       } catch (e) {
         console.error('Error resizing terminal:', e)
       }
@@ -78,55 +90,40 @@ function App() {
 
     resizeObserver.observe(terminalRef.current)
 
-    // Initial focus
+    // Initial focus and fit
     setTimeout(() => {
       fitAddon.fit()
       terminal.focus()
+      const dims = fitAddon.proposeDimensions()
+      if (dims) {
+        window.ipcRenderer.send('terminal.resize', dims)
+      }
       console.log('Terminal ready and focused')
     }, 100)
 
-    // Welcome banner with styled text
-    const cyan = '\x1b[36m'
-    const magenta = '\x1b[35m'
-    const green = '\x1b[32m'
-    const yellow = '\x1b[33m'
-    const bold = '\x1b[1m'
-    const dim = '\x1b[2m'
-    const reset = '\x1b[0m'
+    // Handle incoming data from process
+    const handleIncomingData = (_event: any, data: string) => {
+      terminal.write(data)
+    }
 
-    terminal.writeln('')
-    terminal.writeln(`${cyan}${bold}  ╔══════════════════════════════════════════════════════════════════╗${reset}`)
-    terminal.writeln(`${cyan}${bold}  ║${reset}${magenta}${bold}     ███████╗██╗██╗  ██╗    ████████╗███████╗██████╗ ███╗   ███╗    ${reset}${cyan}${bold}║${reset}`)
-    terminal.writeln(`${cyan}${bold}  ║${reset}${magenta}${bold}     ╚══███╔╝██║╚██╗██╔╝    ╚══██╔══╝██╔════╝██╔══██╗████╗ ████║    ${reset}${cyan}${bold}║${reset}`)
-    terminal.writeln(`${cyan}${bold}  ║${reset}${magenta}${bold}       ███╔╝ ██║ ╚███╔╝        ██║   █████╗  ██████╔╝██╔████╔██║    ${reset}${cyan}${bold}║${reset}`)
-    terminal.writeln(`${cyan}${bold}  ║${reset}${magenta}${bold}      ███╔╝  ██║ ██╔██╗        ██║   ██╔══╝  ██╔══██╗██║╚██╔╝██║    ${reset}${cyan}${bold}║${reset}`)
-    terminal.writeln(`${cyan}${bold}  ║${reset}${magenta}${bold}     ███████╗██║██╔╝ ██╗       ██║   ███████╗██║  ██║██║ ╚═╝ ██║    ${reset}${cyan}${bold}║${reset}`)
-    terminal.writeln(`${cyan}${bold}  ║${reset}${magenta}${bold}     ╚══════╝╚═╝╚═╝  ╚═╝       ╚═╝   ╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝    ${reset}${cyan}${bold}║${reset}`)
-    terminal.writeln(`${cyan}${bold}  ╚══════════════════════════════════════════════════════════════════╝${reset}`)
-    terminal.writeln('')
-    terminal.writeln(`${dim}  Welcome to ${green}${bold}Zix Terminal${reset}${dim} - A modern terminal experience${reset}`)
-    terminal.writeln(`${dim}  Type ${yellow}'help'${reset}${dim} for available commands${reset}`)
-    terminal.writeln('')
-    terminal.write(`${green}➜${reset} ${cyan}~${reset} `)
+    window.ipcRenderer.on('terminal.incoming', handleIncomingData)
 
-    // Handle user input
+    // Handle user input - send to process
     terminal.onData((data) => {
-      if (data === '\r') {
-        terminal.writeln('')
-        terminal.write(`${green}➜${reset} ${cyan}~${reset} `)
-      } else if (data === '\x7f') {
-        // Backspace
-        terminal.write('\b \b')
-      } else {
-        terminal.write(data)
-      }
+      window.ipcRenderer.send('terminal.input', data)
     })
 
     terminalInstance.current = terminal
 
     return () => {
       resizeObserver.disconnect()
-      terminal.dispose()
+      window.ipcRenderer.off('terminal.incoming', handleIncomingData)
+      try {
+        // webglAddon.dispose() // handled by terminal.dispose() usually but good to be safe if separate
+        terminal.dispose()
+      } catch (e) {
+        console.error('Error disposing terminal:', e)
+      }
       terminalInstance.current = null
     }
   }, [])
@@ -138,8 +135,10 @@ function App() {
     >
       <div
         ref={terminalRef}
-        className="flex-1 w-full"
-        style={{ background: 'rgba(15, 23, 42, 0.85)' }}
+        className="flex-1 w-full pl-2 pr-1 h-full"
+        style={{
+          background: 'transparent',
+        }}
       />
     </div>
   )

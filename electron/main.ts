@@ -1,7 +1,9 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, ipcMain } from 'electron'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
+import os from 'node:os'
+import * as pty from 'node-pty'
 
 const require = createRequire(import.meta.url)
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -25,6 +27,7 @@ export const RENDERER_DIST = path.join(process.env.APP_ROOT, 'dist')
 process.env.VITE_PUBLIC = VITE_DEV_SERVER_URL ? path.join(process.env.APP_ROOT, 'public') : RENDERER_DIST
 
 let win: BrowserWindow | null
+let ptyProcess: pty.IPty | null = null
 
 function createWindow() {
   win = new BrowserWindow({
@@ -32,7 +35,34 @@ function createWindow() {
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.mjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
     },
+  })
+
+  // Initialize PTY
+  const shell = os.platform() === 'win32' ? 'powershell.exe' : 'bash'
+
+  ptyProcess = pty.spawn(shell, [], {
+    name: 'xterm-color',
+    cols: 80,
+    rows: 24,
+    cwd: process.env.HOME,
+    env: process.env as Record<string, string>,
+  })
+
+  // Handle incoming data from PTY
+  ptyProcess.onData((data) => {
+    win?.webContents.send('terminal.incoming', data)
+  })
+
+  // IPC listeners for terminal interaction
+  ipcMain.on('terminal.input', (_event, data) => {
+    ptyProcess?.write(data)
+  })
+
+  ipcMain.on('terminal.resize', (_event, { cols, rows }) => {
+    ptyProcess?.resize(cols, rows)
   })
 
   // Test active push message to Renderer-process.
@@ -55,6 +85,13 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit()
     win = null
+    if (ptyProcess) {
+      try {
+        ptyProcess.kill()
+      } catch (e) {
+        console.error('Error killing pty', e)
+      }
+    }
   }
 })
 
