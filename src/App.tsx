@@ -65,12 +65,16 @@ function App() {
     terminal.loadAddon(fitAddon)
     fitAddonRef.current = fitAddon
 
-    // WebGL for performance and ligatures
-    const webglAddon = new WebglAddon()
-    webglAddon.onContextLoss((_e) => {
-      webglAddon.dispose()
-    })
-    terminal.loadAddon(webglAddon)
+    try {
+      // WebGL for performance and ligatures
+      const webglAddon = new WebglAddon()
+      webglAddon.onContextLoss((_e) => {
+        webglAddon.dispose()
+      })
+      terminal.loadAddon(webglAddon)
+    } catch (e) {
+      console.error('Error loading WebGL addon:', e)
+    }
 
     terminal.open(terminalRef.current)
 
@@ -135,7 +139,7 @@ function App() {
     >
       <div
         ref={terminalRef}
-        className="flex-1 w-full pl-2 pr-1 h-full"
+        className="flex-1 w-full h-full"
         style={{
           background: 'transparent',
         }}
